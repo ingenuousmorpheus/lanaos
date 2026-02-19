@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lana OS â€” Mission Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b10;
+    --surface: #0d1117;
+    --surface2: #131920;
+    --border: #1e2a36;
+    --accent: #ff4d4d;
+    --accent2: #ff8c42;
+    --green: #00ff88;
+    --blue: #4d9fff;
+    --purple: #a78bfa;
+    --text: #e8edf2;
+    --muted: #4a5568;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); pointer-events: none; z-index: 1000; }
+
+  /* Header */
+  header { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .logo-icon { width: 30px; height: 30px; background: var(--accent); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 16px; animation: pulse-logo 3s ease-in-out infinite; }
+  @keyframes pulse-logo { 0%,100%{box-shadow:0 0 0 0 rgba(255,77,77,0.4)}50%{box-shadow:0 0 0 8px rgba(255,77,77,0)} }
+  .logo h1 { font-family: var(--sans); font-weight: 800; font-size: 16px; letter-spacing: 2px; text-transform: uppercase; }
+  .logo span { color: var(--accent); }
+
+  /* Mode toggle */
+  .mode-toggle { display: flex; align-items: center; gap: 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+  .mode-btn { font-family: var(--mono); font-size: 10px; padding: 6px 14px; border: none; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; background: transparent; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .mode-btn.active.claude { background: rgba(167,139,250,0.2); color: var(--purple); border-right: 1px solid var(--border); }
+  .mode-btn.active.openclaw { background: rgba(255,77,77,0.15); color: var(--accent); }
+  .mode-btn:not(.active):hover { color: var(--text); }
+  .mode-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .mode-btn.active.claude .mode-dot { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+  .mode-btn.active.openclaw .mode-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+  /* Status bar */
+  .status-bar { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 11px; flex: 1; justify-content: flex-end; }
+  .status-item { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .status-dot.online { background: var(--green); box-shadow: 0 0 5px var(--green); animation: blink 2s infinite; }
+  .status-dot.warn { background: var(--accent2); box-shadow: 0 0 5px var(--accent2); }
+  .status-item.ok { color: var(--green); }
+  .status-item.warn { color: var(--accent2); }
+  .header-time { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-left: 16px; border-left: 1px solid var(--border); }
+  .btn { font-family: var(--mono); font-size: 10px; padding: 5px 12px; border-radius: 3px; border: 1px solid var(--border); cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 1px; background: transparent; color: var(--muted); }
+  .btn:hover { color: var(--text); border-color: var(--muted); }
+
+  /* Main */
+  .main { display: grid; grid-template-columns: 1fr 360px; flex: 1; overflow: hidden; }
+
+  /* Chat panel */
+  .chat-panel { display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; }
+  .panel-header { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); flex-shrink: 0; }
+  .panel-title { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+  .panel-title span { color: var(--accent); }
+  .panel-badge { font-family: var(--mono); font-size: 10px; background: rgba(255,77,77,0.12); color: var(--accent); border: 1px solid rgba(255,77,77,0.25); padding: 2px 8px; border-radius: 3px; }
+  .panel-badge.claude-mode { background: rgba(167,139,250,0.12); color: var(--purple); border-color: rgba(167,139,250,0.25); }
+
+  /* Messages */
+  .messages { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); }
+  .message { display: flex; flex-direction: column; gap: 5px; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+  .message.user { align-items: flex-end; }
+  .message.agent { align-items: flex-start; }
+  .msg-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .message.user .msg-label { color: var(--blue); }
+  .message.agent .msg-label { color: var(--green); }
+  .message.agent.claude-agent .msg-label { color: var(--purple); }
+  .msg-bubble { max-width: 82%; padding: 11px 15px; font-family: var(--mono); font-size: 13px; line-height: 1.65; }
+  .message.user .msg-bubble { background: rgba(77,159,255,0.1); border: 1px solid rgba(77,159,255,0.2); border-radius: 10px 2px 10px 10px; color: #b8d4f5; }
+  .message.agent .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; }
+  .message.agent.claude-agent .msg-bubble { background: rgba(167,139,250,0.07); border-color: rgba(167,139,250,0.2); }
+  .message.system .msg-bubble { background: rgba(255,77,77,0.04); border: 1px solid rgba(255,77,77,0.12); border-left: 3px solid var(--accent); color: var(--muted); font-size: 11px; max-width: 100%; border-radius: 0 4px 4px 0; }
+  .message.system.info .msg-bubble { border-left-color: var(--purple); background: rgba(167,139,250,0.04); border-color: rgba(167,139,250,0.12); }
+  .typing-indicator { display:flex;gap:4px;padding:12px 16px;align-items:center; }
+  .typing-dot { width:6px;height:6px;border-radius:50%;background:var(--green);animation:typing 1.2s ease-in-out infinite; }
+  .typing-dot.purple { background: var(--purple); }
+  .typing-dot:nth-child(2){animation-delay:0.2s}.typing-dot:nth-child(3){animation-delay:0.4s}
+  @keyframes typing{0%,60%,100%{opacity:0.3;transform:scale(1)}30%{opacity:1;transform:scale(1.2)}}
+
+  /* Input */
+  .input-area { padding: 14px 18px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .input-wrapper { display: flex; gap: 10px; align-items: flex-end; }
+  .chat-input { flex:1; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 11px 14px; color: var(--text); font-family: var(--mono); font-size: 13px; resize: none; min-height: 42px; max-height: 110px; outline: none; transition: border-color 0.2s; scrollbar-width: none; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input.claude-focus:focus { border-color: var(--purple); }
+  .chat-input::placeholder { color: var(--muted); }
+  .send-btn { background: var(--accent); border: none; border-radius: 4px; width: 42px; height: 42px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+  .send-btn.claude-btn { background: var(--purple); }
+  .send-btn:hover { filter: brightness(1.2); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn svg { width: 17px; height: 17px; fill: white; }
+  .input-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .conn-status { display: flex; align-items: center; gap: 5px; }
+  .conn-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+  .conn-dot.ready { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .conn-dot.claude { background: var(--purple); box-shadow: 0 0 4px var(--purple); }
+
+  /* Quick commands */
+  .quick-commands { padding: 10px 18px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; background: var(--surface); }
+  .quick-cmd { font-family: var(--mono); font-size: 10px; padding: 4px 9px; background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .quick-cmd:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,77,77,0.05); }
+  .quick-cmd.claude-cmd:hover { border-color: var(--purple); color: var(--purple); background: rgba(167,139,250,0.05); }
+
+  /* Right panel */
+  .right-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); }
+  .browser-monitor { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .browser-viewport { flex: 1; overflow: hidden; position: relative; background: #0a0d12; }
+  .browser-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--muted); }
+  .browser-placeholder svg { width: 44px; height: 44px; opacity: 0.15; }
+  .browser-placeholder p { font-family: var(--mono); font-size: 11px; text-align: center; line-height: 1.8; opacity: 0.45; }
+  .activity-feed { border-top: 1px solid var(--border); height: 195px; display: flex; flex-direction: column; overflow: hidden; }
+  .activity-log { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .activity-log::-webkit-scrollbar { width: 3px; }
+  .activity-log::-webkit-scrollbar-thumb { background: var(--border); }
+  .log-entry { display: flex; gap: 8px; font-family: var(--mono); font-size: 11px; line-height: 1.5; animation: fadeUp 0.2s ease; }
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-tag { padding: 0 5px; border-radius: 2px; font-size: 10px; flex-shrink: 0; align-self: center; }
+  .log-tag.nav{background:rgba(77,159,255,0.15);color:var(--blue)}
+  .log-tag.action{background:rgba(0,255,136,0.1);color:var(--green)}
+  .log-tag.error{background:rgba(255,77,77,0.15);color:var(--accent)}
+  .log-tag.info{background:rgba(255,140,66,0.1);color:var(--accent2)}
+  .log-tag.claude{background:rgba(167,139,250,0.15);color:var(--purple)}
+  .log-msg { color: #7a8fa0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* API Key modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 500; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .modal { background: var(--surface); border: 1px solid var(--border); padding: 26px; width: 440px; border-radius: 4px; }
+  .modal.claude-modal { border-top: 2px solid var(--purple); }
+  .modal.openclaw-modal { border-top: 2px solid var(--accent); }
+  .modal h2 { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .modal.claude-modal h2 { color: var(--purple); }
+  .modal.openclaw-modal h2 { color: var(--accent); }
+  .modal p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
+  .modal label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: block; margin-bottom: 5px; }
+  .modal input { width: 100%; background: var(--surface2); border: 1px solid var(--border); padding: 9px 13px; color: var(--text); font-family: var(--mono); font-size: 12px; border-radius: 3px; outline: none; margin-bottom: 14px; }
+  .modal input:focus { border-color: var(--purple); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+  .btn-primary { background: var(--purple); color: white; border: none; padding: 7px 16px; border-radius: 3px; font-family: var(--mono); font-size: 11px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.15s; }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-primary.red { background: var(--accent); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Config Modal -->
+<div class="modal-overlay hidden" id="configModal">
+  <div class="modal" id="configModalInner">
+    <h2 id="modalTitle">Configure Connection</h2>
+    <p id="modalDesc">Set up your connection details below.</p>
+    <div id="claudeFields">
+      <label>Anthropic API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+      <label>System Prompt (optional)</label>
+      <input type="text" id="systemPromptInput" placeholder="You are Lana, a helpful AI assistant..." value="You are Lana, a helpful AI assistant and agent. Be concise and helpful.">
+    </div>
+    <div id="openclawFields" class="hidden">
+      <label>Gateway URL</label>
+      <input type="text" id="gatewayUrlInput" value="ws://127.0.0.1:18789">
+      <label>Agent Name</label>
+      <input type="text" id="agentNameInput" value="main">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="saveConfigBtn" onclick="saveConfig()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">ðŸ¦ž</div>
+    <h1>Lana <span>OS</span></h1>
+  </div>
+
+  <!-- Mode Toggle -->
+  <div class="mode-toggle">
+    <button class="mode-btn active claude" id="claudeBtn" onclick="setMode('claude')">
+      <div class="mode-dot"></div>
+      Claude API
+    </button>
+    <button class="mode-btn openclaw" id="openclawBtn" onclick="setMode('openclaw')">
+      <div class="mode-dot"></div>
+      OpenClaw
+    </button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-item" id="connStatusItem">
+      <div class="status-dot" id="connDot"></div>
+      <span id="connStatusText">Not configured</span>
+    </div>
+    <button class="btn" onclick="showConfig()">âš™ Config</button>
+  </div>
+  <div class="header-time" id="clock">--:--:--</div>
+</header>
+
+<!-- Main -->
+<div class="main">
+  <!-- Chat Panel -->
+  <div class="chat-panel">
+    <div class="panel-header">
+      <span class="panel-title" id="panelTitle">// <span>Agent</span> Chat</span>
+      <span class="panel-badge" id="msgBadge">0 messages</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="message system info">
+        <div class="msg-bubble">â–¸ Lana OS ready. Select Claude API or OpenClaw mode above, then click âš™ Config to connect.</div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea class="chat-input" id="chatInput" placeholder="Send a message to Lana..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">
+        <span>Enter â†µ send Â· Shift+Enter newline</span>
+        <div class="conn-status">
+          <div class="conn-dot" id="connDot2"></div>
+          <span id="connLabel">Not connected</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-commands" id="quickCmds">
+      <div class="quick-cmd" onclick="quickSend('What can you help me with?')">ðŸ’¡ What can you do?</div>
+      <div class="quick-cmd" onclick="quickSend('Check my assigned tasks from ClawDeck')">ðŸ“‹ My Tasks</div>
+      <div class="quick-cmd" onclick="quickSend('Open aicosplaygen.com in the browser')">ðŸŒ Open Site</div>
+      <div class="quick-cmd" onclick="quickSend('Search Reddit for cosplay communities to promote my site')">ðŸ” Reddit Search</div>
+      <div class="quick-cmd" onclick="quickSend('Check my yahoo email for new messages')">ðŸ“§ Check Email</div>
+      <div class="quick-cmd" onclick="quickSend('Take a screenshot of the current browser tab')">ðŸ“¸ Screenshot</div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="right-panel">
+    <div class="browser-monitor">
+      <div class="panel-header">
+        <span class="panel-title">// <span>Browser</span> Monitor</span>
+        <span class="panel-badge" id="browserBadge">Idle</span>
+      </div>
+      <div class="browser-viewport">
+        <div class="browser-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+          </svg>
+          <p>Browser activity appears here<br>when your agent is browsing.</p>
+        </div>
+        <img id="browserImg" style="display:none;width:100%;height:100%;object-fit:contain;">
+      </div>
+    </div>
+
+    <div class="activity-feed">
+      <div class="panel-header">
+        <span class="panel-title">// <span>Activity</span> Log</span>
+        <button class="btn" style="font-size:9px;padding:2px 8px" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="activity-log" id="activityLog">
+        <div class="log-entry">
+          <span class="log-time" id="startTime">--:--:--</span>
+          <span class="log-tag info">sys</span>
+          <span class="log-msg">Lana OS initialized</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  let mode = 'claude'; // 'claude' | 'openclaw'
+  let claudeApiKey = localStorage.getItem('lana_claude_key') || '';
+  let claudeSystemPrompt = localStorage.getItem('lana_system_prompt') || 'You are Lana, a helpful AI assistant and agent. Be concise and helpful.';
+  let claudeHistory = [];
+  let gatewayUrl = localStorage.getItem('lana_gateway_url') || 'ws://127.0.0.1:18789?token=dd6bdcae43ffc1f3860010d58e7a8d3f15b072507be40bdd';
+  let agentName = localStorage.getItem('lana_agent_name') || 'main';
+  let ws = null;
+  let wsConnected = false;
+  let messageCount = 0;
+
+  // â”€â”€ Clock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function updateClock() {
+    const t = new Date().toLocaleTimeString('en-US',{hour12:false});
+    document.getElementById('clock').textContent = t;
+    document.getElementById('startTime').textContent = t;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // â”€â”€ Mode switching â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function setMode(m) {
+    mode = m;
+    const claudeBtn = document.getElementById('claudeBtn');
+    const openclawBtn = document.getElementById('openclawBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const input = document.getElementById('chatInput');
+    const badge = document.getElementById('msgBadge');
+    const cmds = document.querySelectorAll('.quick-cmd');
+
+    claudeBtn.className = 'mode-btn' + (m==='claude'?' active claude':'');
+    openclawBtn.className = 'mode-btn' + (m==='openclaw'?' active openclaw':'');
+    sendBtn.className = 'send-btn' + (m==='claude'?' claude-btn':'');
+    input.className = 'chat-input' + (m==='claude'?' claude-focus':'');
+    badge.className = 'panel-badge' + (m==='claude'?' claude-mode':'');
+    cmds.forEach(c => c.className = 'quick-cmd' + (m==='claude'?' claude-cmd':''));
+
+    if (m==='claude') {
+      updateConnStatus(!!claudeApiKey, m);
+      addLog('claude','sys','Switched to Claude API mode');
+      addSystemMsg('Switched to Claude API mode. ' + (claudeApiKey ? 'API key loaded.' : 'Click âš™ Config to add your API key.'), 'info');
+    } else {
+      updateConnStatus(wsConnected, m);
+      addLog('info','sys','Switched to OpenClaw mode');
+      addSystemMsg('Switched to OpenClaw mode. Make sure openclaw gateway is running, then click âš™ Config.', '');
+      if (!wsConnected) initWebSocket();
+    }
+  }
+
+  // â”€â”€ Connection status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function updateConnStatus(ok, m) {
+    const dot = document.getElementById('connDot');
+    const dot2 = document.getElementById('connDot2');
+    const text = document.getElementById('connStatusText');
+    const label = document.getElementById('connLabel');
+
+    if (ok && m==='claude') {
+      dot.className = 'status-dot online'; dot.style.background='var(--purple)'; dot.style.boxShadow='0 0 5px var(--purple)';
+      dot2.className = 'conn-dot claude';
+      text.textContent = 'Claude API: Ready'; label.textContent = 'Ready';
+    } else if (ok && m==='openclaw') {
+      dot.className = 'status-dot online'; dot.style.background=''; dot.style.boxShadow='';
+      dot2.className = 'conn-dot ready';
+      text.textContent = 'Gateway: Connected'; label.textContent = 'Connected';
+    } else {
+      dot.className = 'status-dot warn'; dot.style.background=''; dot.style.boxShadow='';
+      dot2.className = 'conn-dot';
+      text.textContent = m==='claude' ? 'Claude API: No Key' : 'Gateway: Offline';
+      label.textContent = 'Not connected';
+    }
+  }
+
+  // â”€â”€ Config modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function showConfig() {
+    const modal = document.getElementById('configModalInner');
+    const claudeF = document.getElementById('claudeFields');
+    const openclawF = document.getElementById('openclawFields');
+    const title = document.getElementById('modalTitle');
+    const desc = document.getElementById('modalDesc');
+    const saveBtn = document.getElementById('saveConfigBtn');
+
+    if (mode==='claude') {
+      modal.className = 'modal claude-modal';
+      title.textContent = 'âœ¦ Claude API Setup';
+      desc.textContent = 'Enter your Anthropic API key. Get one at console.anthropic.com. Your key is stored locally in your browser.';
+      claudeF.classList.remove('hidden');
+      openclawF.classList.add('hidden');
+      document.getElementById('apiKeyInput').value = claudeApiKey;
+      document.getElementById('systemPromptInput').value = claudeSystemPrompt;
+      saveBtn.className = 'btn-primary';
+    } else {
+      modal.className = 'modal openclaw-modal';
+      title.textContent = 'ðŸ¦ž OpenClaw Gateway';
+      desc.textContent = 'Set your gateway URL. Make sure openclaw gateway is running in a command prompt first.';
+      claudeF.classList.add('hidden');
+      openclawF.classList.remove('hidden');
+      document.getElementById('gatewayUrlInput').value = gatewayUrl;
+      document.getElementById('agentNameInput').value = agentName;
+      saveBtn.className = 'btn-primary red';
+    }
+    document.getElementById('configModal').classList.remove('hidden');
+  }
+
+  function closeModal() { document.getElementById('configModal').classList.add('hidden'); }
+
+  function saveConfig() {
+    if (mode==='claude') {
+      claudeApiKey = document.getElementById('apiKeyInput').value.trim();
+      claudeSystemPrompt = document.getElementById('systemPromptInput').value.trim();
+      localStorage.setItem('lana_claude_key', claudeApiKey);
+      localStorage.setItem('lana_system_prompt', claudeSystemPrompt);
+      claudeHistory = []; // reset history on key change
+      updateConnStatus(!!claudeApiKey, 'claude');
+      addLog('claude','sys','Claude API key saved');
+      addSystemMsg(claudeApiKey ? 'âœ“ Claude API key saved. Ready to chat!' : 'âœ— No API key entered.', 'info');
+    } else {
+      gatewayUrl = document.getElementById('gatewayUrlInput').value.trim();
+      agentName = document.getElementById('agentNameInput').value.trim();
+      localStorage.setItem('lana_gateway_url', gatewayUrl);
+      localStorage.setItem('lana_agent_name', agentName);
+      if (ws) { ws.close(); ws = null; wsConnected = false; }
+      initWebSocket();
+    }
+    closeModal();
+  }
+
+  // â”€â”€ Claude API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  async function sendToClaude(text) {
+    if (!claudeApiKey) {
+      addSystemMsg('âœ— No API key. Click âš™ Config to add your Anthropic API key.', '');
+      hideTyping();
+      return;
+    }
+    claudeHistory.push({ role: 'user', content: text });
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': claudeApiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          system: claudeSystemPrompt,
+          messages: claudeHistory
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || '(empty response)';
+      claudeHistory.push({ role: 'assistant', content: reply });
+      hideTyping();
+      addAgentMsg(reply, true);
+      addLog('claude','claude','Response received');
+    } catch(e) {
+      hideTyping();
+      addSystemMsg('âœ— Claude API error: ' + e.message, '');
+      addLog('error','claude', e.message);
+      claudeHistory.pop(); // remove failed user message
+    }
+  }
+
+  // â”€â”€ OpenClaw WebSocket â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function initWebSocket() {
+    if (ws && ws.readyState < 2) return;
+    addLog('info','sys',`Connecting to ${gatewayUrl}`);
+    try {
+      ws = new WebSocket(gatewayUrl);
+      ws.onopen = () => {
+        addLog('action','sys','Socket open â€” sending connect frame');
+        ws.send(JSON.stringify({
+          type:'req', id:'connect-'+Date.now(), method:'connect',
+          params:{
+            minProtocol:3, maxProtocol:3,
+            client:{id:'cli',version:'2026.2.15',platform:'windows',mode:'operator'},
+            role:'operator', scopes:['operator.read','operator.write'],
+            caps:[], commands:[], permissions:{}, auth:{token:''},
+            locale:'en-US', userAgent:'openclaw-cli/2026.2.15'
+          }
+        }));
+      };
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type==='event') {
+            if (data.event==='connect.challenge') {
+              addLog('info','sys','Challenge received â€” sending auth');
+              ws.send(JSON.stringify({
+                type:'auth', nonce: data.payload?.nonce||'', channel:'gui'
+              }));
+            } else if (data.event==='connect.ready' || (data.type==='res' && data.ok)) {
+              wsConnected = true;
+              if (mode==='openclaw') updateConnStatus(true,'openclaw');
+              addLog('action','sys','Gateway ready!');
+              addSystemMsg('âœ“ OpenClaw gateway connected. Agent is ready.','');
+            } else {
+              addLog('info','sys',`Event: ${data.event||'unknown'}`);
+            }
+            return;
+          }
+          if (data.type==='res' && data.ok) {
+            wsConnected = true;
+            if (mode==='openclaw') updateConnStatus(true,'openclaw');
+            addLog('action','sys','Connected!');
+            return;
+          }
+          // Agent response
+          const txt = data.content || data.message || data.text;
+          if (txt && typeof txt==='string') {
+            hideTyping();
+            addAgentMsg(txt, false);
+            addLog('action','agent','Response received');
+          }
+        } catch(e) {
+          if (event.data?.trim()) { hideTyping(); addAgentMsg(event.data, false); }
+        }
+      };
+      ws.onclose = (e) => {
+        wsConnected = false;
+        if (mode==='openclaw') updateConnStatus(false,'openclaw');
+        addLog('error','sys',`Disconnected (${e.code})`);
+        setTimeout(()=>{ if(mode==='openclaw' && !wsConnected) initWebSocket(); }, 6000);
+      };
+      ws.onerror = () => {
+        addLog('error','sys','Connection error');
+      };
+    } catch(e) {
+      addLog('error','sys','Failed: '+e.message);
+    }
+  }
+
+  function sendToOpenClaw(text) {
+    if (!ws || ws.readyState !== 1) {
+      addSystemMsg('âœ— Not connected to gateway. Start openclaw gateway and click âš™ Config.','');
+      hideTyping();
+      return;
+    }
+    ws.send(JSON.stringify({ type:'req', id:'msg-'+Date.now(), method:'chat.send', params:{ message:text, agent:agentName } }));
+  }
+
+  // â”€â”€ Send message â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    addUserMsg(text);
+    input.value = ''; input.style.height='auto';
+    showTyping(mode==='claude');
+    addLog('action','user', text.substring(0,50)+(text.length>50?'...':''));
+    if (mode==='claude') sendToClaude(text);
+    else sendToOpenClaw(text);
+  }
+
+  function quickSend(t) { document.getElementById('chatInput').value=t; sendMessage(); }
+
+  // â”€â”€ Message rendering â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function addUserMsg(text) {
+    hideTyping();
+    appendMsg('user', 'YOU', escHtml(text));
+    messageCount++;
+    document.getElementById('msgBadge').textContent = messageCount+' messages';
+  }
+
+  function addAgentMsg(text, isClaude) {
+    const label = isClaude ? 'âœ¦ LANA (Claude)' : 'ðŸ¦ž LANA (Agent)';
+    const cls = 'message agent' + (isClaude?' claude-agent':'');
+    appendMsgRaw(cls, label, formatText(text));
+    messageCount++;
+    document.getElementById('msgBadge').textContent = messageCount+' messages';
+  }
+
+  function addSystemMsg(text, type) {
+    const el = document.createElement('div');
+    el.className = 'message system'+(type==='info'?' info':'');
+    el.innerHTML = `<div class="msg-bubble">â–¸ ${escHtml(text)}</div>`;
+    document.getElementById('messages').appendChild(el);
+    scrollBottom();
+  }
+
+  function appendMsg(cls, label, content) {
+    appendMsgRaw('message '+cls, label, content);
+  }
+
+  function appendMsgRaw(cls, label, content) {
+    const msgs = document.getElementById('messages');
+    const el = document.createElement('div');
+    el.className = cls;
+    el.innerHTML = `<div class="msg-label">${label}</div><div class="msg-bubble">${content}</div>`;
+    msgs.appendChild(el);
+    scrollBottom();
+  }
+
+  function showTyping(isClaude) {
+    hideTyping();
+    const msgs = document.getElementById('messages');
+    const el = document.createElement('div');
+    el.className = 'message agent' + (isClaude?' claude-agent':'');
+    el.id = 'typingEl';
+    const dotCls = isClaude ? 'typing-dot purple' : 'typing-dot';
+    el.innerHTML = `<div class="msg-label">${isClaude?'âœ¦ LANA (Claude)':'ðŸ¦ž LANA (Agent)'}</div><div class="msg-bubble typing-indicator"><div class="${dotCls}"></div><div class="${dotCls}"></div><div class="${dotCls}"></div></div>`;
+    msgs.appendChild(el);
+    scrollBottom();
+  }
+
+  function hideTyping() { const el=document.getElementById('typingEl'); if(el) el.remove(); }
+
+  // â”€â”€ Activity log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function addLog(type, tag, msg) {
+    const log = document.getElementById('activityLog');
+    const t = new Date().toLocaleTimeString('en-US',{hour12:false});
+    const el = document.createElement('div');
+    el.className = 'log-entry';
+    el.innerHTML = `<span class="log-time">${t}</span><span class="log-tag ${type}">${tag}</span><span class="log-msg">${escHtml(msg)}</span>`;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    while(log.children.length>100) log.removeChild(log.firstChild);
+  }
+
+  function clearLog() { document.getElementById('activityLog').innerHTML=''; addLog('info','sys','Log cleared'); }
+
+  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  function scrollBottom() { const m=document.getElementById('messages'); m.scrollTop=m.scrollHeight; }
+  function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+  function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,110)+'px'; }
+  function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+  function formatText(t) {
+    return escHtml(t)
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .replace(/`(.*?)`/g,'<code style="background:rgba(167,139,250,0.12);padding:1px 5px;border-radius:2px;color:#c4b5fd">$1</code>');
+  }
+
+  // â”€â”€ Init â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  setMode('claude'); // start in Claude API mode
+  addLog('info','sys','Browser monitor ready');
+  if (claudeApiKey) {
+    addSystemMsg('âœ“ Claude API key loaded from storage. Ready to chat!','info');
+    updateConnStatus(true,'claude');
+  } else {
+    setTimeout(showConfig, 400); // auto-show config on first load
+  }
+</script>
+</body>
+</html>
