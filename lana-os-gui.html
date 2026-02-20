@@ -16,6 +16,7 @@
     --green: #00ff88;
     --blue: #4d9fff;
     --purple: #a78bfa;
+    --cyan: #22d3ee;
     --text: #e8edf2;
     --muted: #4a5568;
     --mono: 'Space Mono', monospace;
@@ -38,10 +39,12 @@
   .mode-btn { font-family: var(--mono); font-size: 10px; padding: 6px 14px; border: none; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; background: transparent; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .mode-btn.active.claude { background: rgba(167,139,250,0.2); color: var(--purple); border-right: 1px solid var(--border); }
   .mode-btn.active.openclaw { background: rgba(255,77,77,0.15); color: var(--accent); }
+  .mode-btn.active.local { background: rgba(34,211,238,0.15); color: var(--cyan); }
   .mode-btn:not(.active):hover { color: var(--text); }
   .mode-dot { width: 6px; height: 6px; border-radius: 50%; }
   .mode-btn.active.claude .mode-dot { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
   .mode-btn.active.openclaw .mode-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 2s infinite; }
+  .mode-btn.active.local .mode-dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); animation: blink 2s infinite; }
   @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.4} }
 
   /* Status bar */
@@ -66,6 +69,7 @@
   .panel-title span { color: var(--accent); }
   .panel-badge { font-family: var(--mono); font-size: 10px; background: rgba(255,77,77,0.12); color: var(--accent); border: 1px solid rgba(255,77,77,0.25); padding: 2px 8px; border-radius: 3px; }
   .panel-badge.claude-mode { background: rgba(167,139,250,0.12); color: var(--purple); border-color: rgba(167,139,250,0.25); }
+  .panel-badge.local-mode { background: rgba(34,211,238,0.12); color: var(--cyan); border-color: rgba(34,211,238,0.25); }
 
   /* Messages */
   .messages { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
@@ -79,15 +83,19 @@
   .message.user .msg-label { color: var(--blue); }
   .message.agent .msg-label { color: var(--green); }
   .message.agent.claude-agent .msg-label { color: var(--purple); }
+  .message.agent.local-agent .msg-label { color: var(--cyan); }
   .msg-bubble { max-width: 82%; padding: 11px 15px; font-family: var(--mono); font-size: 13px; line-height: 1.65; }
   .message.user .msg-bubble { background: rgba(77,159,255,0.1); border: 1px solid rgba(77,159,255,0.2); border-radius: 10px 2px 10px 10px; color: #b8d4f5; }
   .message.agent .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; }
   .message.agent.claude-agent .msg-bubble { background: rgba(167,139,250,0.07); border-color: rgba(167,139,250,0.2); }
+  .message.agent.local-agent .msg-bubble { background: rgba(34,211,238,0.07); border-color: rgba(34,211,238,0.2); }
   .message.system .msg-bubble { background: rgba(255,77,77,0.04); border: 1px solid rgba(255,77,77,0.12); border-left: 3px solid var(--accent); color: var(--muted); font-size: 11px; max-width: 100%; border-radius: 0 4px 4px 0; }
   .message.system.info .msg-bubble { border-left-color: var(--purple); background: rgba(167,139,250,0.04); border-color: rgba(167,139,250,0.12); }
+  .message.system.local-info .msg-bubble { border-left-color: var(--cyan); background: rgba(34,211,238,0.04); border-color: rgba(34,211,238,0.12); }
   .typing-indicator { display:flex;gap:4px;padding:12px 16px;align-items:center; }
   .typing-dot { width:6px;height:6px;border-radius:50%;background:var(--green);animation:typing 1.2s ease-in-out infinite; }
   .typing-dot.purple { background: var(--purple); }
+  .typing-dot.cyan { background: var(--cyan); }
   .typing-dot:nth-child(2){animation-delay:0.2s}.typing-dot:nth-child(3){animation-delay:0.4s}
   @keyframes typing{0%,60%,100%{opacity:0.3;transform:scale(1)}30%{opacity:1;transform:scale(1.2)}}
 
@@ -97,9 +105,11 @@
   .chat-input { flex:1; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 11px 14px; color: var(--text); font-family: var(--mono); font-size: 13px; resize: none; min-height: 42px; max-height: 110px; outline: none; transition: border-color 0.2s; scrollbar-width: none; }
   .chat-input:focus { border-color: var(--accent); }
   .chat-input.claude-focus:focus { border-color: var(--purple); }
+  .chat-input.local-focus:focus { border-color: var(--cyan); }
   .chat-input::placeholder { color: var(--muted); }
   .send-btn { background: var(--accent); border: none; border-radius: 4px; width: 42px; height: 42px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
   .send-btn.claude-btn { background: var(--purple); }
+  .send-btn.local-btn { background: var(--cyan); }
   .send-btn:hover { filter: brightness(1.2); transform: scale(1.05); }
   .send-btn:active { transform: scale(0.95); }
   .send-btn svg { width: 17px; height: 17px; fill: white; }
@@ -108,12 +118,14 @@
   .conn-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
   .conn-dot.ready { background: var(--green); box-shadow: 0 0 4px var(--green); }
   .conn-dot.claude { background: var(--purple); box-shadow: 0 0 4px var(--purple); }
+  .conn-dot.local { background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
 
   /* Quick commands */
   .quick-commands { padding: 10px 18px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; background: var(--surface); }
   .quick-cmd { font-family: var(--mono); font-size: 10px; padding: 4px 9px; background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
   .quick-cmd:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,77,77,0.05); }
   .quick-cmd.claude-cmd:hover { border-color: var(--purple); color: var(--purple); background: rgba(167,139,250,0.05); }
+  .quick-cmd.local-cmd:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(34,211,238,0.05); }
 
   /* Right panel */
   .right-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); }
@@ -134,6 +146,7 @@
   .log-tag.error{background:rgba(255,77,77,0.15);color:var(--accent)}
   .log-tag.info{background:rgba(255,140,66,0.1);color:var(--accent2)}
   .log-tag.claude{background:rgba(167,139,250,0.15);color:var(--purple)}
+  .log-tag.local{background:rgba(34,211,238,0.15);color:var(--cyan)}
   .log-msg { color: #7a8fa0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* API Key modal */
@@ -141,9 +154,11 @@
   .modal { background: var(--surface); border: 1px solid var(--border); padding: 26px; width: 440px; border-radius: 4px; }
   .modal.claude-modal { border-top: 2px solid var(--purple); }
   .modal.openclaw-modal { border-top: 2px solid var(--accent); }
+  .modal.local-modal { border-top: 2px solid var(--cyan); }
   .modal h2 { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
   .modal.claude-modal h2 { color: var(--purple); }
   .modal.openclaw-modal h2 { color: var(--accent); }
+  .modal.local-modal h2 { color: var(--cyan); }
   .modal p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
   .modal label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: block; margin-bottom: 5px; }
   .modal input { width: 100%; background: var(--surface2); border: 1px solid var(--border); padding: 9px 13px; color: var(--text); font-family: var(--mono); font-size: 12px; border-radius: 3px; outline: none; margin-bottom: 14px; }
@@ -152,6 +167,7 @@
   .btn-primary { background: var(--purple); color: white; border: none; padding: 7px 16px; border-radius: 3px; font-family: var(--mono); font-size: 11px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.15s; }
   .btn-primary:hover { filter: brightness(1.15); }
   .btn-primary.red { background: var(--accent); }
+  .btn-primary.cyan { background: var(--cyan); color: #080b10; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -173,6 +189,12 @@
       <input type="text" id="gatewayUrlInput" value="ws://127.0.0.1:18789">
       <label>Agent Name</label>
       <input type="text" id="agentNameInput" value="main">
+    </div>
+    <div id="localFields" class="hidden">
+      <label>Server URL</label>
+      <input type="text" id="localUrlInput" value="http://127.0.0.1:1234/v1">
+      <label>System Prompt (optional)</label>
+      <input type="text" id="localPromptInput" placeholder="You are Lana, a helpful AI assistant..." value="You are Lana, a helpful AI assistant and agent. Be concise and helpful.">
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Cancel</button>
@@ -197,6 +219,10 @@
     <button class="mode-btn openclaw" id="openclawBtn" onclick="setMode('openclaw')">
       <div class="mode-dot"></div>
       OpenClaw
+    </button>
+    <button class="mode-btn local" id="localBtn" onclick="setMode('local')">
+      <div class="mode-dot"></div>
+      Lana LM
     </button>
   </div>
 
@@ -288,7 +314,7 @@
 
 <script>
   // â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  let mode = 'claude'; // 'claude' | 'openclaw'
+  let mode = 'claude'; // 'claude' | 'openclaw' | 'local'
   let claudeApiKey = localStorage.getItem('lana_claude_key') || '';
   let claudeSystemPrompt = localStorage.getItem('lana_system_prompt') || 'You are Lana, a helpful AI assistant and agent. Be concise and helpful.';
   let claudeHistory = [];
@@ -297,8 +323,12 @@
   let ws = null;
   let wsConnected = false;
   let messageCount = 0;
+  let localUrl = localStorage.getItem('lana_local_url') || 'http://127.0.0.1:1234/v1';
+  let localSystemPrompt = localStorage.getItem('lana_local_prompt') || 'You are Lana, a helpful AI assistant and agent. Be concise and helpful.';
+  let localHistory = [];
+  let localConnected = false;
 
-  // â”€â”€ Clock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Clock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function updateClock() {
     const t = new Date().toLocaleTimeString('en-US',{hour12:false});
     document.getElementById('clock').textContent = t;
@@ -312,6 +342,7 @@
     mode = m;
     const claudeBtn = document.getElementById('claudeBtn');
     const openclawBtn = document.getElementById('openclawBtn');
+    const localBtn = document.getElementById('localBtn');
     const sendBtn = document.getElementById('sendBtn');
     const input = document.getElementById('chatInput');
     const badge = document.getElementById('msgBadge');
@@ -319,19 +350,24 @@
 
     claudeBtn.className = 'mode-btn' + (m==='claude'?' active claude':'');
     openclawBtn.className = 'mode-btn' + (m==='openclaw'?' active openclaw':'');
-    sendBtn.className = 'send-btn' + (m==='claude'?' claude-btn':'');
-    input.className = 'chat-input' + (m==='claude'?' claude-focus':'');
-    badge.className = 'panel-badge' + (m==='claude'?' claude-mode':'');
-    cmds.forEach(c => c.className = 'quick-cmd' + (m==='claude'?' claude-cmd':''));
+    localBtn.className = 'mode-btn' + (m==='local'?' active local':'');
+    sendBtn.className = 'send-btn' + (m==='claude'?' claude-btn': m==='local'?' local-btn':'');
+    input.className = 'chat-input' + (m==='claude'?' claude-focus': m==='local'?' local-focus':'');
+    badge.className = 'panel-badge' + (m==='claude'?' claude-mode': m==='local'?' local-mode':'');
+    cmds.forEach(c => c.className = 'quick-cmd' + (m==='claude'?' claude-cmd': m==='local'?' local-cmd':''));
 
     if (m==='claude') {
       updateConnStatus(!!claudeApiKey, m);
       addLog('claude','sys','Switched to Claude API mode');
-      addSystemMsg('Switched to Claude API mode. ' + (claudeApiKey ? 'API key loaded.' : 'Click âš™ Config to add your API key.'), 'info');
+      addSystemMsg('Switched to Claude API mode. ' + (claudeApiKey ? 'API key loaded.' : 'Click \u2699 Config to add your API key.'), 'info');
+    } else if (m==='local') {
+      checkLocalServer();
+      addLog('local','sys','Switched to Lana LM (Local) mode');
+      addSystemMsg('Switched to Lana LM mode. Make sure lana_lm_server.py is running, then click \u2699 Config.', 'local-info');
     } else {
       updateConnStatus(wsConnected, m);
       addLog('info','sys','Switched to OpenClaw mode');
-      addSystemMsg('Switched to OpenClaw mode. Make sure openclaw gateway is running, then click âš™ Config.', '');
+      addSystemMsg('Switched to OpenClaw mode. Make sure openclaw gateway is running, then click \u2699 Config.', '');
       if (!wsConnected) initWebSocket();
     }
   }
@@ -347,6 +383,10 @@
       dot.className = 'status-dot online'; dot.style.background='var(--purple)'; dot.style.boxShadow='0 0 5px var(--purple)';
       dot2.className = 'conn-dot claude';
       text.textContent = 'Claude API: Ready'; label.textContent = 'Ready';
+    } else if (ok && m==='local') {
+      dot.className = 'status-dot online'; dot.style.background='var(--cyan)'; dot.style.boxShadow='0 0 5px var(--cyan)';
+      dot2.className = 'conn-dot local';
+      text.textContent = 'Lana LM: Ready'; label.textContent = 'Ready';
     } else if (ok && m==='openclaw') {
       dot.className = 'status-dot online'; dot.style.background=''; dot.style.boxShadow='';
       dot2.className = 'conn-dot ready';
@@ -354,7 +394,7 @@
     } else {
       dot.className = 'status-dot warn'; dot.style.background=''; dot.style.boxShadow='';
       dot2.className = 'conn-dot';
-      text.textContent = m==='claude' ? 'Claude API: No Key' : 'Gateway: Offline';
+      text.textContent = m==='claude' ? 'Claude API: No Key' : m==='local' ? 'Lana LM: Offline' : 'Gateway: Offline';
       label.textContent = 'Not connected';
     }
   }
@@ -364,24 +404,35 @@
     const modal = document.getElementById('configModalInner');
     const claudeF = document.getElementById('claudeFields');
     const openclawF = document.getElementById('openclawFields');
+    const localF = document.getElementById('localFields');
     const title = document.getElementById('modalTitle');
     const desc = document.getElementById('modalDesc');
     const saveBtn = document.getElementById('saveConfigBtn');
 
+    claudeF.classList.add('hidden');
+    openclawF.classList.add('hidden');
+    localF.classList.add('hidden');
+
     if (mode==='claude') {
       modal.className = 'modal claude-modal';
-      title.textContent = 'âœ¦ Claude API Setup';
+      title.textContent = '\u2726 Claude API Setup';
       desc.textContent = 'Enter your Anthropic API key. Get one at console.anthropic.com. Your key is stored locally in your browser.';
       claudeF.classList.remove('hidden');
-      openclawF.classList.add('hidden');
       document.getElementById('apiKeyInput').value = claudeApiKey;
       document.getElementById('systemPromptInput').value = claudeSystemPrompt;
       saveBtn.className = 'btn-primary';
+    } else if (mode==='local') {
+      modal.className = 'modal local-modal';
+      title.textContent = '\u26A1 Lana LM Setup';
+      desc.textContent = 'Set the URL of your local model server (lana_lm_server.py). Default is http://127.0.0.1:1234/v1. Start the server with lana_lm_start.bat.';
+      localF.classList.remove('hidden');
+      document.getElementById('localUrlInput').value = localUrl;
+      document.getElementById('localPromptInput').value = localSystemPrompt;
+      saveBtn.className = 'btn-primary cyan';
     } else {
       modal.className = 'modal openclaw-modal';
-      title.textContent = 'ðŸ¦ž OpenClaw Gateway';
+      title.textContent = '\uD83E\uDD9E OpenClaw Gateway';
       desc.textContent = 'Set your gateway URL. Make sure openclaw gateway is running in a command prompt first.';
-      claudeF.classList.add('hidden');
       openclawF.classList.remove('hidden');
       document.getElementById('gatewayUrlInput').value = gatewayUrl;
       document.getElementById('agentNameInput').value = agentName;
@@ -398,10 +449,19 @@
       claudeSystemPrompt = document.getElementById('systemPromptInput').value.trim();
       localStorage.setItem('lana_claude_key', claudeApiKey);
       localStorage.setItem('lana_system_prompt', claudeSystemPrompt);
-      claudeHistory = []; // reset history on key change
+      claudeHistory = [];
       updateConnStatus(!!claudeApiKey, 'claude');
       addLog('claude','sys','Claude API key saved');
-      addSystemMsg(claudeApiKey ? 'âœ“ Claude API key saved. Ready to chat!' : 'âœ— No API key entered.', 'info');
+      addSystemMsg(claudeApiKey ? '\u2714 Claude API key saved. Ready to chat!' : '\u2718 No API key entered.', 'info');
+    } else if (mode==='local') {
+      localUrl = document.getElementById('localUrlInput').value.trim();
+      localSystemPrompt = document.getElementById('localPromptInput').value.trim();
+      localStorage.setItem('lana_local_url', localUrl);
+      localStorage.setItem('lana_local_prompt', localSystemPrompt);
+      localHistory = [];
+      checkLocalServer();
+      addLog('local','sys','Lana LM config saved');
+      addSystemMsg('\u2714 Lana LM config saved. Server: ' + localUrl, 'local-info');
     } else {
       gatewayUrl = document.getElementById('gatewayUrlInput').value.trim();
       agentName = document.getElementById('agentNameInput').value.trim();
@@ -444,7 +504,7 @@
       const reply = data.content?.[0]?.text || '(empty response)';
       claudeHistory.push({ role: 'assistant', content: reply });
       hideTyping();
-      addAgentMsg(reply, true);
+      addAgentMsg(reply, 'claude');
       addLog('claude','claude','Response received');
     } catch(e) {
       hideTyping();
@@ -454,7 +514,70 @@
     }
   }
 
-  // â”€â”€ OpenClaw WebSocket â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Local LM (Lana LM) â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  async function checkLocalServer() {
+    try {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), 3000);
+      const res = await fetch(localUrl + '/models', { signal: controller.signal });
+      if (res.ok) {
+        localConnected = true;
+        updateConnStatus(true, 'local');
+        addLog('local','sys','Local model server is running');
+      } else {
+        localConnected = false;
+        updateConnStatus(false, 'local');
+      }
+    } catch(e) {
+      localConnected = false;
+      updateConnStatus(false, 'local');
+    }
+  }
+
+  async function sendToLocal(text) {
+    localHistory.push({ role: 'user', content: text });
+    try {
+      const messages = [];
+      if (localSystemPrompt) {
+        messages.push({ role: 'system', content: localSystemPrompt });
+      }
+      messages.push(...localHistory);
+      const res = await fetch(localUrl + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer local'
+        },
+        body: JSON.stringify({
+          model: 'lana-local-model',
+          messages: messages,
+          max_tokens: 1024,
+          temperature: 0.7
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        throw new Error(err.error || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const reply = data.choices?.[0]?.message?.content || '(empty response)';
+      localHistory.push({ role: 'assistant', content: reply });
+      localConnected = true;
+      updateConnStatus(true, 'local');
+      hideTyping();
+      addAgentMsg(reply, 'local');
+      addLog('local','local','Response received');
+    } catch(e) {
+      hideTyping();
+      localConnected = false;
+      if (mode==='local') updateConnStatus(false, 'local');
+      addSystemMsg('\u2718 Lana LM error: ' + e.message + '. Is lana_lm_server.py running?', '');
+      addLog('error','local', e.message);
+      localHistory.pop();
+    }
+  }
+
+  // â"€â"€ OpenClaw WebSocket â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function initWebSocket() {
     if (ws && ws.readyState < 2) return;
     addLog('info','sys',`Connecting to ${gatewayUrl}`);
@@ -502,11 +625,11 @@
           const txt = data.content || data.message || data.text;
           if (txt && typeof txt==='string') {
             hideTyping();
-            addAgentMsg(txt, false);
+            addAgentMsg(txt, 'openclaw');
             addLog('action','agent','Response received');
           }
         } catch(e) {
-          if (event.data?.trim()) { hideTyping(); addAgentMsg(event.data, false); }
+          if (event.data?.trim()) { hideTyping(); addAgentMsg(event.data, 'openclaw'); }
         }
       };
       ws.onclose = (e) => {
@@ -539,9 +662,10 @@
     if (!text) return;
     addUserMsg(text);
     input.value = ''; input.style.height='auto';
-    showTyping(mode==='claude');
+    showTyping(mode);
     addLog('action','user', text.substring(0,50)+(text.length>50?'...':''));
     if (mode==='claude') sendToClaude(text);
+    else if (mode==='local') sendToLocal(text);
     else sendToOpenClaw(text);
   }
 
@@ -555,9 +679,15 @@
     document.getElementById('msgBadge').textContent = messageCount+' messages';
   }
 
-  function addAgentMsg(text, isClaude) {
-    const label = isClaude ? 'âœ¦ LANA (Claude)' : 'ðŸ¦ž LANA (Agent)';
-    const cls = 'message agent' + (isClaude?' claude-agent':'');
+  function addAgentMsg(text, agentMode) {
+    let label, cls;
+    if (agentMode === 'claude') {
+      label = '\u2726 LANA (Claude)'; cls = 'message agent claude-agent';
+    } else if (agentMode === 'local') {
+      label = '\u26A1 LANA (Local)'; cls = 'message agent local-agent';
+    } else {
+      label = '\uD83E\uDD9E LANA (Agent)'; cls = 'message agent';
+    }
     appendMsgRaw(cls, label, formatText(text));
     messageCount++;
     document.getElementById('msgBadge').textContent = messageCount+' messages';
@@ -565,7 +695,7 @@
 
   function addSystemMsg(text, type) {
     const el = document.createElement('div');
-    el.className = 'message system'+(type==='info'?' info':'');
+    el.className = 'message system'+(type==='info'?' info': type==='local-info'?' local-info':'');
     el.innerHTML = `<div class="msg-bubble">â–¸ ${escHtml(text)}</div>`;
     document.getElementById('messages').appendChild(el);
     scrollBottom();
@@ -584,14 +714,21 @@
     scrollBottom();
   }
 
-  function showTyping(isClaude) {
+  function showTyping(typingMode) {
     hideTyping();
     const msgs = document.getElementById('messages');
     const el = document.createElement('div');
-    el.className = 'message agent' + (isClaude?' claude-agent':'');
+    let agentCls, dotCls, label;
+    if (typingMode === 'claude') {
+      agentCls = ' claude-agent'; dotCls = 'typing-dot purple'; label = '\u2726 LANA (Claude)';
+    } else if (typingMode === 'local') {
+      agentCls = ' local-agent'; dotCls = 'typing-dot cyan'; label = '\u26A1 LANA (Local)';
+    } else {
+      agentCls = ''; dotCls = 'typing-dot'; label = '\uD83E\uDD9E LANA (Agent)';
+    }
+    el.className = 'message agent' + agentCls;
     el.id = 'typingEl';
-    const dotCls = isClaude ? 'typing-dot purple' : 'typing-dot';
-    el.innerHTML = `<div class="msg-label">${isClaude?'âœ¦ LANA (Claude)':'ðŸ¦ž LANA (Agent)'}</div><div class="msg-bubble typing-indicator"><div class="${dotCls}"></div><div class="${dotCls}"></div><div class="${dotCls}"></div></div>`;
+    el.innerHTML = '<div class="msg-label">' + label + '</div><div class="msg-bubble typing-indicator"><div class="' + dotCls + '"></div><div class="' + dotCls + '"></div><div class="' + dotCls + '"></div></div>';
     msgs.appendChild(el);
     scrollBottom();
   }
